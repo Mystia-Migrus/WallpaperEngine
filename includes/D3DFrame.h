@@ -1,4 +1,4 @@
-#include <D3DFrame/D3DApp.h>
+#include <D3DApp.h>
 
 class D3DFrame: public D3DApp {
 public:

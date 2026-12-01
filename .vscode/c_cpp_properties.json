@@ -4,10 +4,12 @@
             "name": "Win32",
             "includePath": [
                 "includes",
-                "utils/",
+                "utils/D3DFrame/includes",
+                "utils/agility/",
                 "utils/DirectXTK/includes",
-                "src",
-                "${default}"
+                "utils/gtest/includes",
+                "utils/"
+
             ],
             "defines": [
                 "_DEBUG",

@@ -24,7 +24,7 @@ namespace Resource {
     };
 
     using ImagePtr = std::shared_ptr<const Image>;
-
+/*
     class ResourceCache {
     public:
         static ResourceCache& GetInstance();
@@ -35,6 +35,7 @@ namespace Resource {
     private:
         std::unordered_map<std::string, Image> images;
     };
+*/
 }
 WPE_NAMESPACE_END
 #endif

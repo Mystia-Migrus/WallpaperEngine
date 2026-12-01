@@ -5,9 +5,8 @@
 #include <string>
 #include <vector>
 #include <memory>
-#include <array>
 #include <stdexcept>
-#include <unordered_map>
+#include <array>
 
 #define WPE_NAMESPACE WPE
 #define WPE_NAMESPACE_BEGIN namespace WPE_NAMESPACE {
@@ -21,6 +20,8 @@
 #else
 #define PTR_ADDRESS unsigned int
 #endif
+
+#define WPE_MALLOC new
 
 WPE_NAMESPACE_BEGIN
 namespace Base {
@@ -67,7 +68,6 @@ namespace Base {
     class FileIO: public StringIO {
     public:
         FileIO() = default; 
-
 
     public:
         bool OpenFile(const std::string& filename);

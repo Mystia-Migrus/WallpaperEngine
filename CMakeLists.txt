@@ -1,63 +1,32 @@
 # *************************************************************
 #	该文件为适用于 Direct3D 12 项目构建的 CMake 构建文件
 # *************************************************************
+# TODO:
+# 1. 去硬编码路径
+# 2. 改 taget 级依赖
+# 3. 修复 Debug/Release 选择
 
 # 最低 CMake 版本需求
 cmake_minimum_required(VERSION 4.0)
 project(WallParperEngine)
 
 # 内部变量配置
-set(WINDOWS_SDK_PATH "D:\\Windows Kits\\10")
-set(WINDOWS_SDK_VERSION "10.0.19041.0")
-
-set(PROJECT_NAME "WallParperEngine")
-set(PROJECT_VERSION "1.0.0")
-set(PROJECT_ROOT_PATH ${CMAKE_SOURCE_DIR})
-set(PROJECT_BIN_PATH ${CMAKE_BINARY_DIR})
-set(PROJECT_TOOLS_ROOT "D:/Programme/repos/BE/utils")
-set(PROJECT_FRAME_ROOT "${PROJECT_TOOLS_ROOT}/D3DFrame")
-set(PROJECT_D3D12XTK_ROOT "${PROJECT_TOOLS_ROOT}/DirectXTK")
-set(PROJECT_D3D12X_ROOT "${PROJECT_TOOLS_ROOT}/directx")
-set(WINDOWS_SDK_INCLUDE_ROOT_PATH "${WINDOWS_SDK_PATH}/include/${WINDOWS_SDK_VERSION}")
-set(WINDOWS_SDK_LIBRARY_ROOT_PATH "${WINDOWS_SDK_PATH}/lib/${WINDOWS_SDK_VERSION}")
-set(WINDOWS_AGILITY_SDK_ROOT "${PROJECT_TOOLS_ROOT}/microsoft.direct3d.d3d12.1.620.2")
-set(WINDOWS_AGILITY_LIBRARY_ROOT "${PROJECT_TOOLS_ROOT}/microsoft.direct3d.d3d12.1.620.2\\bin\\x64")
-# 外部库
-list(APPEND BUILD_ALL_LIBRARIES "${WINDOWS_SDK_LIBRARY_ROOT_PATH}/um/x64")
-list(APPEND BUILD_ALL_LIBRARIES "${WINDOWS_SDK_LIBRARY_ROOT_PATH}/ucrt/x64")
-list(APPEND BUILD_ALL_LIBRARIES "${WINDOWS_SDK_LIBRARY_ROOT_PATH}/um/x86")
-list(APPEND BUILD_ALL_LIBRARIES "${WINDOWS_SDK_LIBRARY_ROOT_PATH}/ucrt/x86")
-list(APPEND BUILD_ALL_LIBRARIES "${PROJECT_D3D12XTK_ROOT}/libs")
-
-# 外部头文件
-list(APPEND BUILD_ALL_INCLUDES "${WINDOWS_SDK_INCLUDE_ROOT_PATH}/um")
-list(APPEND BUILD_ALL_INCLUDES "${WINDOWS_SDK_INCLUDE_ROOT_PATH}/ucrt")
-list(APPEND BUILD_ALL_INCLUDES "${WINDOWS_SDK_INCLUDE_ROOT_PATH}/shared")
-list(APPEND BUILD_ALL_INCLUDES "${WINDOWS_SDK_INCLUDE_ROOT_PATH}/winrt")
-list(APPEND BUILD_ALL_INCLUDES "${WINDOWS_SDK_INCLUDE_ROOT_PATH}/cppwinrt")
-list(APPEND BUILD_ALL_INCLUDES "${PROJECT_ROOT_PATH}/includes")
-list(APPEND BUILD_ALL_INCLUDES "${PROJECT_ROOT_PATH}/src")
-list(APPEND BUILD_ALL_INCLUDES "${PROJECT_TOOLS_ROOT}")
-list(APPEND BUILD_ALL_INCLUDES "${PROJECT_FRAME_ROOT}")
-list(APPEND BUILD_ALL_INCLUDES "${PROJECT_D3D12XTK_ROOT}/includes")
-list(APPEND BUILD_ALL_INCLUDES "${PROJECT_D3D12X_ROOT}")
-# 内部库
-aux_source_directory(${PROJECT_FRAME_ROOT} BUILD_LIBS_SOURCES)
+set(PROJECT_NAME "WallParperEngine" CACHE STRING "项目名称")							# 项目名
+set(PROJECT_VERSION "1.0.0" CACHE STRING "项目版本")									# 项目版本
+set(PROJECT_ROOT_PATH ${CMAKE_SOURCE_DIR} CACHE PATH "项目根目录")						# 项目根目录
+set(PROJECT_BIN_PATH ${CMAKE_BINARY_DIR} CACHE PATH "项目 Build 目录")					# 项目 build 目录
+set(PROJECT_CMAKE_ROOT "${PROJECT_ROOT_PATH}/cmake" CACHE PATH "CMake 文件根目录")
 
 # 全局编译选项配置
 if(MSVC)
-    add_compile_options(/FS /utf-8)
+    add_compile_options(/FS /utf-8 /std:c++17)
 endif()
 
-# 添加头文件与链接文件
-include_directories(${BUILD_ALL_INCLUDES} ${CMAKE_BINARY_DIR})
-link_directories(${BUILD_ALL_LIBRARIES})
+# 第三方模块
+include(${PROJECT_CMAKE_ROOT}/cmake_helper.cmake)
+include(${PROJECT_CMAKE_ROOT}/utils.cmake)
 
-# 项目源文件
-file(GLOB BUILD_ALL_SOURCES "${PROJECT_ROOT_PATH}/src/*.cpp")
-file(GLOB BUILD_ALL_TEST_SOURCES "${PROJECT_ROOT_PATH}/test/*.cpp")
-
-# 项目子程序库
+# 内部子模块
 set(PROJECT_SUBDIRECTORY_LIBRARIES "")
 file(GLOB SRC_SUBDIRS CONFIGURE_DEPENDS LIST_DIRECTORIES true
     "${PROJECT_ROOT_PATH}/src/*"
@@ -68,8 +37,9 @@ foreach(SRC_SUBDIR IN LISTS SRC_SUBDIRS)
         add_subdirectory("${SRC_SUBDIR}")
     endif()
 endforeach()
-# *********************************************
-# 处理源文件
+
+# 配置文件
+configure_file("${PROJECT_ROOT_PATH}/config.h.in" "${PROJECT_BIN_PATH}/config.h")
 
 # 打印基本信息
 message(STATUS "--------------- BASE INFO -----------------")
@@ -90,16 +60,10 @@ configure_file(
 	"${PROJECT_BIN_PATH}/config.h"
 )
 
-
-# 编译内部库
-add_library(D3D12Frame STATIC ${BUILD_LIBS_SOURCES})
-set_target_properties(D3D12Frame PROPERTIES
-    COMPILE_PDB_NAME "D3D12Frame"
-    COMPILE_PDB_OUTPUT_DIRECTORY "${PROJECT_BIN_PATH}/pdb/$<CONFIG>"
-)
-
 # 编译源文件
 # 主程序
+file(GLOB BUILD_ALL_SOURCES "${PROJECT_ROOT_PATH}/src/*.cpp")
+
 add_executable(${PROJECT_NAME} ${BUILD_ALL_SOURCES})
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
@@ -107,48 +71,35 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
     COMPILE_PDB_OUTPUT_DIRECTORY "${PROJECT_BIN_PATH}/pdb/$<CONFIG>"
 )
 
+target_include_directories(${PROJECT_NAME} PRIVATE "${PROJECT_ROOT_PATH}/includes")
+
 target_link_options(${PROJECT_NAME} PRIVATE "/Subsystem:WINDOWS")
 
+target_link_libraries(${PROJECT_NAME} PRIVATE
+	${PROJECT_SUBDIRECTORY_LIBRARIES}
+	utils::D3DFrame
+	utils::DirectXTK
+)
+
+attach_aigility(${PROJECT_NAME})
+
 # 测试程序
-add_executable("${PROJECT_NAME}_Test" ${BUILD_ALL_TEST_SOURCES})
+set(PROJECT_TEST_NAME "${PROJECT_NAME}_Test")
+file(GLOB BUILD_ALL_TEST_SOURCES "${PROJECT_ROOT_PATH}/test/*.cpp")
 
-set_target_properties("${PROJECT_NAME}_Test" PROPERTIES
-    COMPILE_PDB_NAME "${PROJECT_NAME}_Test"
-    COMPILE_PDB_OUTPUT_DIRECTORY "${PROJECT_BIN_PATH}/pdb/$<CONFIG>"
-)
+if(BUILD_ALL_TEST_SOURCES)
+	add_executable(${PROJECT_TEST_NAME} $<$<CONFIG:Debug>:${BUILD_ALL_TEST_SOURCES}>)
 
-if("${CMAKE_SIZEOF_VOID_P}" STREQUAL "8")
-	if("${CMAKE_BUILD_TYPE}" STREQUAL "Release")
-		target_link_libraries(${PROJECT_NAME} ${PROJECT_SUBDIRECTORY_LIBRARIES} D3D12Frame DirectXTKx64_Release.lib)
-		target_link_libraries("${PROJECT_NAME}_Test" ${PROJECT_SUBDIRECTORY_LIBRARIES} D3D12Frame DirectXTKx64_Release.lib)
-	else()
-		target_link_libraries(${PROJECT_NAME} ${PROJECT_SUBDIRECTORY_LIBRARIES} D3D12Frame DirectXTKx64.lib)
-		target_link_libraries("${PROJECT_NAME}_Test" ${PROJECT_SUBDIRECTORY_LIBRARIES} D3D12Frame DirectXTKx64.lib)
-	endif()
-else()
-	if("${CMAKE_BUILD_TYPE}" STREQUAL "Release")
-		target_link_libraries(${PROJECT_NAME} ${PROJECT_SUBDIRECTORY_LIBRARIES} D3D12Frame DirectXTK_Release.lib)
-		target_link_libraries("${PROJECT_NAME}_Test" ${PROJECT_SUBDIRECTORY_LIBRARIES} D3D12Frame DirectXTK_Release.lib)
-	else()
-		target_link_libraries(${PROJECT_NAME} ${PROJECT_SUBDIRECTORY_LIBRARIES} D3D12Frame DirectXTK.lib)
-		target_link_libraries("${PROJECT_NAME}_Test" ${PROJECT_SUBDIRECTORY_LIBRARIES} D3D12Frame DirectXTK.lib)
-	endif()
+	set_target_properties(${PROJECT_TEST_NAME} PROPERTIES
+		COMPILE_PDB_NAME ${PROJECT_TEST_NAME}
+		COMPILE_PDB_OUTPUT_DIRECTORY "${PROJECT_BIN_PATH}/pdb/$<CONFIG>"
+	)
+	target_link_libraries(${PROJECT_TEST_NAME} PRIVATE
+		${PROJECT_SUBDIRECTORY_LIBRARIES}
+		utils::D3DFrame
+		utils::DirectXTK
+		utils::GTest
+	)
+
+	attach_aigility(${PROJECT_TEST_NAME})
 endif()
-
-add_custom_command(
-	TARGET ${PROJECT_NAME}
-	POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-	  "${WINDOWS_AGILITY_LIBRARY_ROOT}\\D3D12Core.dll"
-	  "$<TARGET_FILE_DIR:${PROJECT_NAME}>\\D3D12"
-	COMMENT "Copy Agility library"
-)
-
-
-add_custom_command(
-	TARGET ${PROJECT_NAME}
-	POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-	  "${WINDOWS_AGILITY_LIBRARY_ROOT}\\d3d12SDKLayers.dll"
-	  "$<TARGET_FILE_DIR:${PROJECT_NAME}>\\D3D12"
-)

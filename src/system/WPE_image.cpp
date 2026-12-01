@@ -1,6 +1,6 @@
 #include <system/WPE_resource.h>
 #include <image/stb_image.h>
-
+/*
 using namespace WPE_NAMESPACE::Resource;
 bool _LoadImage(const std::string& image, WPE::Resource::Image& image_data) {
     int channel;
@@ -52,3 +52,4 @@ ImagePtr ResourceCache::LoadImage(const std::string& key) {
         return nullptr;
     return std::make_shared<Image>(result->second);
 }
+    */

@@ -1,4 +1,3 @@
-
 set(SUBLIB_SYSTEM_NAME "WPE_System.lib")
 
 message("------------- SUBLIBRARY ------------------")
@@ -13,6 +12,8 @@ if(NOT SYSTEM_SOURCES)
 endif()
 
 add_library(${SUBLIB_SYSTEM_NAME} STATIC ${SYSTEM_SOURCES})
+
+target_include_directories(${SUBLIB_SYSTEM_NAME} PUBLIC "${PROJECT_ROOT_PATH}/includes" "${PROJECT_TOOLS_ROOT}")
 
 # 把本目录创建的库名传回主 CMakeLists.txt，供主程序链接。
 list(APPEND PROJECT_SUBDIRECTORY_LIBRARIES "${SUBLIB_SYSTEM_NAME}")
